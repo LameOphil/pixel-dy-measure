@@ -3,6 +3,8 @@ import sys
 from pathlib import Path
 
 import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 
 class LineMeasureApp:
@@ -88,37 +90,46 @@ class LineMeasureApp:
         cv2.line(self.img, p1, p2, (255, 0, 255), 2)
 
         dy = p1[1] - p2[1]
-        text = f"DY {dy:+.2f} px"
+        text = f"ΔY {dy:+.2f} px"
 
         # Position text to the right of the end point
         offset = 30  # px away from end point to avoid overlap
         tx = p2[0] + offset
         ty = p2[1]
 
-        # Text background
-        font = cv2.FONT_HERSHEY_SIMPLEX
-        font_scale = 1.0
-        thickness = 2
-        (tw, th), baseline = cv2.getTextSize(text, font, font_scale, thickness)
-        cv2.rectangle(
-            self.img,
-            (tx, ty - th - baseline),
-            (tx + tw + 6, ty + 4),
-            (0, 0, 0),
-            -1,
+        # Use PIL to render Unicode text
+        font_size = 28
+        try:
+            # Try system fonts that support Unicode
+            font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", font_size)
+        except OSError:
+            try:
+                font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", font_size)
+            except OSError:
+                font = ImageFont.load_default()
+
+        # Convert OpenCV image to PIL
+        img_pil = Image.fromarray(cv2.cvtColor(self.img, cv2.COLOR_BGR2RGB))
+        draw = ImageDraw.Draw(img_pil)
+
+        # Get text bounding box
+        bbox = draw.textbbox((0, 0), text, font=font)
+        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+
+        # Draw background rectangle
+        padding = 4
+        draw.rectangle(
+            [tx - padding, ty - th - padding, tx + tw + padding, ty + padding],
+            fill=(0, 0, 0),
         )
 
-        cv2.putText(
-            self.img,
-            text,
-            (tx + 3, ty),
-            font,
-            font_scale,
-            (255, 255, 255),
-            thickness,
-        )
+        # Draw text
+        draw.text((tx, ty - th), text, font=font, fill=(255, 255, 255))
 
-        print(f"DY: {dy:+.2f} px")
+        # Convert back to OpenCV
+        self.img = cv2.cvtColor(np.array(img_pil), cv2.COLOR_RGB2BGR)
+
+        print(f"ΔY: {dy:+.2f} px")
 
     def on_mouse(self, event, x, y, flags, param):
         if event != cv2.EVENT_LBUTTONDOWN:

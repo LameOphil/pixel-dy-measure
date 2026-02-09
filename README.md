@@ -1,6 +1,6 @@
 # Distance Measure
 
-An interactive image measurement tool that allows you to measure vertical pixel distances (dY) between two points in images using OpenCV.
+An interactive image measurement tool that allows you to measure vertical pixel distances (ΔY) between two points in images using OpenCV.
 
 ## Features
 
@@ -44,12 +44,12 @@ python measure_line.py  # uses current directory
 
 ## Output
 
-- Measurements display the vertical distance (DY) in pixels
+- Measurements display the vertical distance (ΔY) in pixels
 - Saved images are stored in a `distance/` subfolder with `_distance` suffix
 
 ## Sign Convention
 
-DY is calculated as `start_y - end_y`:
+ΔY is calculated as `start_y - end_y`:
 
 | Sign | Meaning |
 |------|---------|
